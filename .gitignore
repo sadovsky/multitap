@@ -1,0 +1,9 @@
+/build
+/out
+/ref
+__pycache__/
+*.pyc
+*.log
+/games
+/src/fixes.inc
+/cores
