@@ -31,8 +31,8 @@ many states at once, not for running one game fast. Over a longer run (1,800
 frames) the 65,536 figure settles near 307,000 as the states spread out.
 
 The machine was busy with other work during these runs (load average about
-36, GPU shared), so treat them as a floor. The CPU backend skips video and
-audio output, which is most of its lead over Mesen on one thread.
+36, GPU shared), so treat them as a floor. multitap produced no picture or
+sound in these runs and Mesen did, which is part of the single-thread gap.
 
 ## Build
 
