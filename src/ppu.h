@@ -484,6 +484,10 @@ MT_COLD void run_segment(Nes& n, u32 d0, u32 d1) {
     Ppu& p = n.s->ppu;
     u32 line = p.scanline;
     if (line < 240 || line == PRE) {
+        // Sprite-0 hit and overflow clear on dot 0 of the pre-render line, the
+        // vblank flag one dot later (as Mesen does): a $2002 poll between the
+        // two already sees the sprite flags gone.
+        if (line == PRE && d0 == 0 && d1 > 0) p.status &= 0x9F;
         if (line == PRE && d0 <= 1 && 1 < d1) {
             p.status &= 0x1F;
             n.s->cpu.nmi_line = 0;

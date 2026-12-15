@@ -2,7 +2,7 @@
 """Compare CPU cycles per frame and the PC at each frame boundary between
 multitap and the Mesen libretro core (read from Mesen's save state).
 
-    tools/cyclecmp.py ROM [--frames N] [--seed S] [--show K]
+    tools/cyclecmp.py ROM [--frames N] [--seed S | --pads movie.bin] [--show K]
 """
 import argparse
 import os
@@ -33,12 +33,18 @@ if __name__ == "__main__":
     ap.add_argument("--frames", type=int, default=2400)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--show", type=int, default=6)
+    ap.add_argument("--pads", help="movie (u32 per frame) to play instead of scripted input")
     a = ap.parse_args()
-    pads = compare.make_pads(a.frames, a.seed)
+    if a.pads:
+        import numpy as np
+        pads = np.fromfile(a.pads, dtype="<u4")[:a.frames]
+        a.frames = len(pads)
+    else:
+        pads = compare.make_pads(a.frames, a.seed)
     with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
         pads.astype("<u4").tofile(f)
         padfile = f.name
-    out = subprocess.run([os.path.join(HERE, "..", "build", "mt"), "run", a.rom, str(a.frames), "--pads", padfile, "--trace", "0", str(a.frames)],
+    out = subprocess.run([os.environ.get("MT_BIN") or os.path.join(HERE, "..", "build", "mt"), "run", a.rom, str(a.frames), "--pads", padfile, "--trace", "0", str(a.frames)],
                          capture_output=True, text=True).stdout
     os.unlink(padfile)
     mine = {}

@@ -59,7 +59,7 @@ class Asm:
         return bytes(self.b)
 
 
-def build(dma=False, pad=False, dmc=False, rate=15, length=0x20, align=0, loop=False, start=10, mask=0, irq=False, restart=0, padtable=False, nobranch=False):
+def build(dma=False, pad=False, dmc=False, rate=15, length=0x20, align=0, loop=False, start=10, mask=0, irq=False, restart=0, padtable=False, nobranch=False, nops=12):
     a = Asm(0xC000)
     a.label("reset")
     a.db(0x78, 0xD8, 0xA2, 0xFF, 0x9A)            # sei cld ldx #$ff txs
@@ -84,7 +84,7 @@ def build(dma=False, pad=False, dmc=False, rate=15, length=0x20, align=0, loop=F
     if irq:
         a.db(0x58)                                # cli
     a.label("main")
-    for _ in range(12):
+    for _ in range(nops):
         a.db(0xEA)                                # nop x12: the PC tells where we were
     a.db(0xE6, 0x00)                              # inc $00
     a.absolute(0x4C, "main")
@@ -184,11 +184,12 @@ if __name__ == "__main__":
     ap.add_argument("--restart", type=int, default=0)
     ap.add_argument("--mask", type=lambda x: int(x, 0), default=0)
     ap.add_argument("--padtable", action="store_true")
+    ap.add_argument("--nops", type=int, default=12, help="NOPs in the counting loop before inc/jmp")
     ap.add_argument("--core", default="mesen")
-    ap.add_argument("--out", default="/tmp/claude-1000/s/003971063342/scratchpad/timing.nes")
+    ap.add_argument("--out", default=os.path.join(__import__("tempfile").gettempdir(), "multitap-timing.nes"))
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
-    open(a.out, "wb").write(build(a.dma, a.pad, a.dmc, a.rate, a.len, a.align, a.loop, a.start, a.mask, a.irq, a.restart, a.padtable))
+    open(a.out, "wb").write(build(a.dma, a.pad, a.dmc, a.rate, a.len, a.align, a.loop, a.start, a.mask, a.irq, a.restart, a.padtable, nops=a.nops))
     ref, mine = run(a.out, core=a.core)
     n = 0
     first = None

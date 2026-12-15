@@ -405,6 +405,57 @@ def route_of(rom_path, game, pads, settle=60, with_done=False):
     return route, raw
 
 
+def refine(a, game):
+    old = read_movie(a.refine)
+    print("reading the route from %s (%d frames)" % (a.refine, len(old)), flush=True)
+    route, raw = route_of(a.rom, game, old)
+    if a.stages:
+        route = route[:a.stages + 1]
+    scale = 4.0 / a.hold
+    s = Search(a.rom, game, n=a.n, hold=a.hold, backend=mt.CPU if a.cpu else None, seed=a.seed,
+               per_cell=a.per_cell, window=a.window, keep=a.keep,
+               repeat=1 - 0.4 / scale, patience=int(60 * scale))
+    movie = np.asarray(game.intro, dtype=np.uint32)
+    t0 = time.time()
+    total_old = total_new = 0
+    v = None
+    for k in range(len(route) - 1):
+        stage, f0 = route[k]
+        target, f1 = route[k + 1]
+        old_len = f1 - f0
+        game.target = target
+        game.allowed = np.unique(np.r_[raw[f0:f1 + 1], target])
+        s.visits = {}
+        s.begin(movie)
+        start = len(movie) if k else 0
+        pilot = Pilot(s, int(a.stale * scale), int(a.back * scale))
+        limit = max(4000, 30 * old_len) // a.hold
+        while s.goal_node is None and pilot.gens < limit:
+            pilot.step(quiet=True)
+        if s.goal_node is None:
+            print("%s: no way to %s found in %d generations; stopping here" %
+                  (game.stage_name(stage), game.stage_name(target), pilot.gens), flush=True)
+            break
+        movie = s.path(s.goal_node)
+        v = s.goal_v
+        new_len = len(movie) - start
+        total_old += old_len
+        total_new += new_len
+        print("%-18s -> %-18s old %5d  new %5d  (%+d)   %d rewinds, %.0f s" %
+              (game.stage_name(stage), game.stage_name(target), old_len, new_len, new_len - old_len,
+               pilot.rewinds, time.time() - t0), flush=True)
+        movie.astype("<u4").tofile(a.out + ".bin")
+    game.target = game.allowed = None
+    print("total: old %d frames, new %d frames (%+d)" % (total_old, total_new, total_new - total_old))
+    if v is None:
+        return
+    movie.astype("<u4").tofile(a.out + ".bin")
+    write_fm2(a.out + ".fm2", a.rom, np.concatenate([np.zeros(1, dtype=np.uint32), movie]))
+    print("wrote %s.bin and %s.fm2 (%d frames from power-on)" % (a.out, a.out, len(movie)))
+    got = verify(a.rom, movie, game.addrs)
+    print("Mesen replay: %s  [%s]" % (game.describe(got), "MATCH" if (got == v).all() else "DIFFERENT"))
+
+
 def movie_cost(pads, win):
     """How long a movie is: its last input up to the win, then the win itself."""
     nz = np.nonzero(pads[:win + 1])[0]

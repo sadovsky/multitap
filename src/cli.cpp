@@ -131,9 +131,10 @@ int main(int argc, char** argv) {
                 mt_save(b, 0, blob.data());
                 const State* st = (const State*)blob.data();
                 if (f >= t0)
-                    printf("frame %d pad %02x cycles %llu pc %04x dmc_bytes %u dmc_period %u irq %x fc_mode %d ctrl %02x mask %02x polled %d\n", f, pad,
+                    printf("frame %d pad %02x cycles %llu pc %04x dmc_bytes %u dmc_period %u irq %x fc_mode %d ctrl %02x mask %02x polled %d ppu %u.%lld f%u\n", f, pad,
                            (unsigned long long)(st->cpu.cyc - last_cyc), st->cpu.pc, st->apu.dmc_bytes, st->apu.dmc_period,
-                           st->cpu.irq_line, st->apu.fc_mode, st->ppu.ctrl, st->ppu.mask, st->pads.polled);
+                           st->cpu.irq_line, st->apu.fc_mode, st->ppu.ctrl, st->ppu.mask, st->pads.polled,
+                           st->ppu.scanline, (long long)(3 * st->cpu.cyc + 2 - st->ppu.line_start), st->ppu.frame);
                 last_cyc = st->cpu.cyc;
             }
         }
