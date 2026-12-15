@@ -9,6 +9,31 @@ GPU thread per console) and by `g++` into an OpenMP CPU reference. Timing
 follows Mesen; movies made here are checked by replaying them on the Mesen
 libretro core.
 
+## Performance
+
+Frames emulated per second on one desktop (RTX 5070 12 GB, Core i9-9900K),
+one 40 KB NROM game, every console given its own random input so the states
+diverge as they do in a search. `build/mt bench ROM --gpu --n N`.
+
+| | consoles at once | frames/s in total |
+|---|---|---|
+| Mesen (libretro core), one CPU thread | 1 | 239 |
+| multitap CPU backend, one thread | 1 | 2,193 |
+| multitap CPU backend, 16 threads | 1,024 | 19,761 |
+| multitap GPU | 1,024 | 22,276 |
+| multitap GPU | 8,192 | 157,204 |
+| multitap GPU | 32,768 | 289,437 |
+| multitap GPU | 65,536 | 365,003 |
+
+At 65,536 consoles the GPU does the work of about 1,500 Mesen threads. Each
+console then runs at only 5 to 6 frames per second, so this is for searching
+many states at once, not for running one game fast. Over a longer run (1,800
+frames) the 65,536 figure settles near 307,000 as the states spread out.
+
+The machine was busy with other work during these runs (load average about
+36, GPU shared), so treat them as a floor. The CPU backend skips video and
+audio output, which is most of its lead over Mesen on one thread.
+
 ## Build
 
     make            # CUDA + CPU backends (needs /usr/local/cuda/bin/nvcc)
@@ -96,7 +121,7 @@ take ROM paths as arguments, and look for `<name>_libretro.so` cores in
 ## Accuracy
 
 Compared with Mesen over 2,400 frames of scripted input on 857 USA ROM
-dumps: 717 identical, 138 different, 2 unsupported (mappers 15 and 65).
+dumps: 733 identical, 122 different, 2 unsupported (mappers 15 and 65).
 (Measured with a local `src/fixes.inc` correcting about thirty bad headers.)
 Some of the differences come from Mesen attaching peripherals by itself
 (paddle, four-player adapter, light gun) rather than from emulation.
