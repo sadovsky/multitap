@@ -615,6 +615,8 @@ MT_COLD void ppu_schedule(Nes& n) {
     if (n.s->cpu.nmi_line) next = min64(next, ppu_until(p, PRE, 1));
     // A12 can rise when a delayed $2006 write lands.
     if (p.want_a12 && p.pending_v_at != NEVER) next = min64(next, p.pending_v_at + 1);
+    // A pending $2001 write can switch rendering on: reschedule once it has landed.
+    if (p.mask_at != NEVER) next = min64(next, p.mask_at + 1);
     if (p.want_a12 && (p.mask & 0x18)) {
         u32 line = p.scanline;
         u32 dot = (u32)(p.clock - p.line_start);

@@ -126,6 +126,12 @@ dumps: 733 identical, 122 different, 2 unsupported (mappers 15 and 65).
 Some of the differences come from Mesen attaching peripherals by itself
 (paddle, four-player adapter, light gun) rather than from emulation.
 
+A later fix to MMC3-style interrupts (rendering switched on through $2001
+in mid-frame) is not in those numbers. Old and new builds were run on 1,148
+USA dumps for 3,600 frames: 21 behave differently. Against Mesen, 9 of the
+21 became identical, 8 more stay identical for longer and 4 differ from the
+same frame as before.
+
 ## License
 
 MIT, see `LICENSE`. No ROMs or other game data are included.
