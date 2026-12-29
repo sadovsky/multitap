@@ -101,6 +101,12 @@ MT u8 bus_read(Nes& n, Cpu& c, u16 addr) {
         if (s.prg_kind[i] == PAGE_ROM) {
             u8 v = n.prg[s.prg_off[i] + (addr & 0x1FFF)];
             c.open_bus = v;
+            // Maxi 15 switches banks with the value that it reads there.
+            if (addr >= 0xFF80 && n.c->mapper == 234) {
+                s.cpu = c;
+                mapper_write(n, addr, v);
+                c = s.cpu;
+            }
             return v;
         }
     }
