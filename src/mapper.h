@@ -660,7 +660,12 @@ MT_COLD void mapper_write(Nes& n, u16 addr, u8 v) {
     switch (id) {
         case 1: case 105: mmc1_write(n, addr, v); break;
         case 2: prg16(n, 0, v); break;
-        case 3: chr8(n, v); break;
+        case 3:
+            // CNROM has bus conflicts; Cybernoid needs them (NES 2.0 submapper 2,
+            // or its checksum).
+            if (n.c->submapper == 2 || n.c->crc == 0xAC8DCDEAu) v &= bus_peek(n, addr);
+            chr8(n, v);
+            break;
         case 4: case 118: case 119: case 206: mmc3_write(n, addr, v); break;
         case 47:
             if (addr < 0x8000) {
