@@ -652,6 +652,8 @@ MT_COLD void mapper_write(Nes& n, u16 addr, u8 v) {
             case 79: case 113: if (addr < 0x4100 || addr >= 0x6000 || !(addr & 0x100)) return; break;
             default: return;
         }
+    } else if (id == 79 || id == 113) {
+        return;  // these boards only listen at $4100-$5FFF
     }
     // Bank changes take effect from this dot on.
     ppu_run_to(n, ppu_now(n));
