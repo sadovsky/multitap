@@ -153,6 +153,24 @@ MT_COLD void mmc1_write(Nes& n, u16 addr, u8 v) {
 
 // ------------------------------------------- MMC3 and its close relatives
 
+// StarTropics and StarTropics II sit on the MMC6 board, which old headers also
+// call mapper 4. Its $A001 has other bits than the MMC3's: read as an MMC3 it
+// write-protects the save RAM and both games hang at the start.
+MT bool is_mmc6(const CartInfo& c) {
+    if (c.mapper != 4) return false;
+    if (c.submapper == 1) return true;
+    switch (c.crc) {
+        case 0xE7B34C02u:
+        case 0x889129CBu:
+        case 0xD054FFB0u:
+        case 0x33751782u:
+        case 0x998422FCu:
+        case 0x12863318u:
+            return true;
+    }
+    return false;
+}
+
 MT_COLD void mmc3_update(Nes& n) {
     MapState& m = n.s->map;
     u16 id = n.c->mapper;
@@ -205,6 +223,8 @@ MT_COLD void mmc3_update(Nes& n) {
         ram8(n, 0, 0, PAGE_NONE);
     } else {
         u8 p = m.reg[9];
+        // Left open: the board's own switches and its 1 KB mirrors are not modeled.
+        if (is_mmc6(*n.c)) p = 0x80;
         ram8(n, 0, 0, (p & 0x80) ? ((p & 0x40) ? PAGE_RAM_RO : PAGE_RAM) : PAGE_NONE);
     }
 }
