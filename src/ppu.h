@@ -348,17 +348,24 @@ MT_COLD void load_sprites(Nes& n) {
         for (u32 i = 0; i < 256; i++) p.sprbuf[i] = 0;
     if (count == 0 || !(need_all || p.eval_s0)) return;
     u32 last = need_all ? count : 1;
-    for (int slot = (int)last - 1; slot >= 0; slot--) {
+    // Fetch in the console's order, first sprite first: the MMC2 switches banks
+    // between the fetches.
+    u8 got[8][2];
+    for (u32 slot = 0; slot < last; slot++) {
         u32 i = p.eval_idx[slot] * 4;
-        int y = p.oam[i];
-        u8 tile = p.oam[i + 1], attr = p.oam[i + 2], x = p.oam[i + 3];
-        int row = (line - y) & (tall ? 15 : 7);
-        if (attr & 0x80) row = (tall ? 15 : 7) - row;
+        u8 tile = p.oam[i + 1];
+        int row = (line - p.oam[i]) & (tall ? 15 : 7);
+        if (p.oam[i + 2] & 0x80) row = (tall ? 15 : 7) - row;
         u16 addr;
         if (tall) addr = (u16)(((tile & 1) << 12) | (((tile & 0xFE) + (row >> 3)) << 4) | (row & 7));
         else addr = (u16)(((p.ctrl & 0x08) << 9) | (tile << 4) | row);
-        u8 lo = chr_read(n, addr), hi = chr_read(n, addr + 8);
+        got[slot][0] = chr_read(n, addr);
+        got[slot][1] = chr_read(n, addr + 8);
         if (p.want_fetch) mapper_chr_fetched(n, addr + 8);
+    }
+    for (int slot = (int)last - 1; slot >= 0; slot--) {
+        u32 i = p.eval_idx[slot] * 4;
+        u8 attr = p.oam[i + 2], x = p.oam[i + 3], lo = got[slot][0], hi = got[slot][1];
         if (attr & 0x40) {
             lo = rev8(lo);
             hi = rev8(hi);
